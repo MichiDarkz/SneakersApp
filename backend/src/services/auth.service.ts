@@ -1,7 +1,8 @@
 import { prisma } from '../lib/prisma';
 import { AppError } from '../utils/errors';
 import { comparePassword, generateRawToken, hashPassword, sha256, signAccessToken } from '../utils/security';
-import { env } from '../config/env';
+import { env, hasSmtpConfig } from '../config/env';
+import { sendPasswordResetEmail } from './mail.service';
 
 export const registerUser = async (payload: { name: string; email: string; password: string }) => {
   const existing = await prisma.user.findUnique({ where: { email: payload.email } });
@@ -53,13 +54,20 @@ export const loginUser = async (payload: { email: string; password: string }) =>
   };
 };
 
+const buildResetLink = (rawToken: string) => {
+  const normalizedUrl = env.frontendUrl.endsWith('/') ? env.frontendUrl.slice(0, -1) : env.frontendUrl;
+  const normalizedPath = env.frontendResetPath.startsWith('/') ? env.frontendResetPath : `/${env.frontendResetPath}`;
+  const url = new URL(`${normalizedUrl}${normalizedPath}`);
+  url.searchParams.set('token', rawToken);
+  return url.toString();
+};
+
 export const createPasswordResetToken = async (email: string) => {
+  const genericMessage = 'Si el correo existe, se ha generado un enlace de recuperación.';
   const user = await prisma.user.findUnique({ where: { email } });
 
   if (!user) {
-    return {
-      message: 'Si el correo existe, se ha generado un token de recuperación.'
-    };
+    return { message: genericMessage };
   }
 
   const rawToken = generateRawToken();
@@ -74,13 +82,25 @@ export const createPasswordResetToken = async (email: string) => {
     }
   });
 
-  console.log(`[RESET PASSWORD] Usuario: ${user.email} | Token temporal: ${rawToken}`);
+  const resetLink = buildResetLink(rawToken);
+  const emailSent = await sendPasswordResetEmail({
+    to: user.email,
+    resetLink,
+    expiresInMinutes: env.resetTokenExpiresMinutes
+  });
 
   const response: Record<string, string> = {
-    message: 'Token de recuperación generado. Revisa la consola del backend en desarrollo.'
+    message: genericMessage
   };
 
-  if (env.nodeEnv !== 'production') {
+  if (!hasSmtpConfig) {
+    console.warn('[RESET PASSWORD] Fallback activo: SMTP no configurado.');
+    console.warn(`[RESET PASSWORD] Enlace temporal para pruebas: ${resetLink}`);
+  } else if (!emailSent) {
+    console.warn('[RESET PASSWORD] Falló el envío SMTP. Se mantiene respuesta genérica por seguridad.');
+  }
+
+  if (!hasSmtpConfig && env.nodeEnv !== 'production') {
     response.tokenDesarrollo = rawToken;
   }
 

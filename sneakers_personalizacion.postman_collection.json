@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Sistema de personalización de sneakers - UNIMINUTO",
-    "description": "Colección para probar autenticación, diseños y pedidos.",
+    "description": "Colección para probar autenticación, diseños, pedidos y recuperación de contraseña (SMTP o fallback).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

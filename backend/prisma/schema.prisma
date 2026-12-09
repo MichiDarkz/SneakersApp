@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum DesignStatus {
+  ACTIVO
+  INACTIVO
+}
+
+enum OrderStatus {
+  PENDIENTE
+  EN_PRODUCCION
+  COMPLETADO
+  CANCELADO
+}
+
+model User {
+  id           Int                  @id @default(autoincrement())
+  name         String
+  email        String               @unique
+  passwordHash String
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  resetTokens  PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SneakerDesign {
+  id         Int          @id @default(autoincrement())
+  nombre     String
+  estilo     String
+  colores    String
+  precioBase Float
+  estado     DesignStatus @default(ACTIVO)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  pedidos    CustomOrder[]
+}
+
+model CustomOrder {
+  id          Int         @id @default(autoincrement())
+  cliente     String
+  designId    Int
+  talla       Int
+  fecha       DateTime
+  estado      OrderStatus @default(PENDIENTE)
+  observacion String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  design      SneakerDesign @relation(fields: [designId], references: [id], onDelete: Restrict)
+
+  @@index([designId])
+}

@@ -7,7 +7,7 @@ export const swaggerSpec = swaggerJsdoc({
       title: 'API - Sistema de personalización de sneakers',
       version: '1.0.0',
       description:
-        'API REST con autenticación JWT, CRUD de diseños y pedidos, validaciones y reglas de negocio.'
+        'API REST protegida con Supabase Auth (JWT), CRUD de diseños y pedidos, validaciones y reglas de negocio.'
     },
     servers: [{ url: 'http://localhost:4000' }],
     components: {
@@ -15,27 +15,11 @@ export const swaggerSpec = swaggerJsdoc({
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',
-          bearerFormat: 'JWT'
+          bearerFormat: 'JWT',
+          description: 'Token de acceso emitido por Supabase Auth'
         }
       },
       schemas: {
-        RegisterInput: {
-          type: 'object',
-          required: ['name', 'email', 'password'],
-          properties: {
-            name: { type: 'string', example: 'Juan David López' },
-            email: { type: 'string', example: 'juan@example.com' },
-            password: { type: 'string', example: 'Secreta123' }
-          }
-        },
-        LoginInput: {
-          type: 'object',
-          required: ['email', 'password'],
-          properties: {
-            email: { type: 'string', example: 'juan@example.com' },
-            password: { type: 'string', example: 'Secreta123' }
-          }
-        },
         SneakerDesignInput: {
           type: 'object',
           required: ['nombre', 'estilo', 'colores', 'precioBase'],

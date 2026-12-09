@@ -1,23 +1,10 @@
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
 async function main() {
   await prisma.customOrder.deleteMany();
   await prisma.sneakerDesign.deleteMany();
-  await prisma.passwordResetToken.deleteMany();
-  await prisma.user.deleteMany();
-
-  const passwordHash = await bcrypt.hash('Secreta123', 10);
-
-  const user = await prisma.user.create({
-    data: {
-      name: 'Usuario Demo',
-      email: 'demo@sneakers.com',
-      passwordHash
-    }
-  });
 
   const d1 = await prisma.sneakerDesign.create({
     data: {
@@ -70,8 +57,7 @@ async function main() {
     ]
   });
 
-  console.log('Seed completado. Usuario de prueba: demo@sneakers.com / Secreta123');
-  console.log(`Usuario creado: ${user.email}`);
+  console.log('Seed completado: diseños y pedidos de ejemplo creados en SQLite.');
 }
 
 main()

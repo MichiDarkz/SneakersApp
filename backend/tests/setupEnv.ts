@@ -1,6 +1,5 @@
 process.env.PORT = '4001';
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'file:./test.db';
-process.env.JWT_SECRET = 'test_secret';
-process.env.JWT_EXPIRES_IN = '1h';
-process.env.RESET_TOKEN_EXPIRES_MINUTES = '15';
+process.env.SUPABASE_URL = process.env.SUPABASE_URL || 'https://test-project.supabase.co';
+process.env.SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'test-anon-key';

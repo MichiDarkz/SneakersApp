@@ -4,15 +4,17 @@ Proyecto full-stack académico para Ingeniería Web 2 (UNIMINUTO) con monorepo:
 
 - `backend/`: API REST con Express 5 + TypeScript + Prisma + SQLite.
 - `frontend/`: Aplicación React + Vite + Tailwind CSS.
+- **Autenticación de usuarios**: Supabase Auth.
+- **Datos de negocio (diseños y pedidos)**: SQLite con Prisma.
 
 ## Integrantes
 - Elian Lima Bejarano
 - Juan David López
 
 ## Requisitos previos
-- Node.js 20+ instalado.
-- npm 10+.
-- Windows con CMD (también funciona en PowerShell o Linux).
+- Node.js 20+
+- npm 10+
+- Windows CMD (compatible también con PowerShell/Linux)
 
 ## Estructura
 ```text
@@ -25,37 +27,64 @@ sneaker_customizer/
   GUIA_PRUEBAS_MANUALES.md
 ```
 
-## Variables de entorno
+## 1) Crear proyecto en Supabase (Auth)
+1. Ir a https://supabase.com y crear una cuenta/iniciar sesión.
+2. Crear un proyecto nuevo.
+3. Esperar a que termine el aprovisionamiento.
+4. Entrar al proyecto y abrir **Settings > API**.
+5. Copiar:
+   - **Project URL**
+   - **anon public key**
+6. Abrir **Authentication > URL Configuration**.
+7. Configurar la URL de redirección para recuperación de contraseña:
+   - `http://localhost:5173/restablecer`
+
+> No usar ni versionar la `service_role key` en este proyecto.
+
+## 2) Variables de entorno
+
 ### Backend (`backend/.env`)
 Copiar desde `backend/.env.example`.
 
-Variables incluidas:
+Variables requeridas:
 - `PORT`
 - `NODE_ENV`
 - `DATABASE_URL`
-- `JWT_SECRET`
-- `JWT_EXPIRES_IN`
-- `RESET_TOKEN_EXPIRES_MINUTES`
-- `FRONTEND_URL`
-- `FRONTEND_RESET_PATH`
-- `SMTP_HOST`
-- `SMTP_PORT`
-- `SMTP_SECURE`
-- `SMTP_USER`
-- `SMTP_PASS`
-- `SMTP_FROM_EMAIL`
-- `SMTP_FROM_NAME`
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
 
-> **Importante:** No subir secretos reales a GitHub.
-
-### Frontend (`frontend/.env`)
-Opcional, por defecto usa `http://localhost:4000/api`.
-
+Ejemplo:
 ```env
-VITE_API_URL=http://localhost:4000/api
+PORT=4000
+NODE_ENV=development
+DATABASE_URL="file:./dev.db"
+SUPABASE_URL="https://TU-PROYECTO.supabase.co"
+SUPABASE_ANON_KEY="TU_SUPABASE_ANON_KEY"
 ```
 
-## Instalación (CMD de Windows)
+### Frontend (`frontend/.env`)
+Copiar desde `frontend/.env.example`.
+
+Variables:
+- `VITE_API_URL`
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SUPABASE_RESET_REDIRECT_URL`
+
+Ejemplo:
+```env
+VITE_API_URL=http://localhost:4000/api
+VITE_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+VITE_SUPABASE_ANON_KEY=TU_SUPABASE_ANON_KEY
+VITE_SUPABASE_RESET_REDIRECT_URL=http://localhost:5173/restablecer
+```
+
+### ¿Qué pasa si no configuro Supabase?
+- El frontend no podrá iniciar sesión/registrar/recuperar contraseña.
+- El backend responderá `401` en rutas privadas cuando el token sea inválido o inexistente.
+- Si faltan variables obligatorias al arrancar backend, fallará con error de configuración.
+
+## 3) Instalación (CMD)
 Desde la raíz del proyecto:
 
 ```cmd
@@ -66,7 +95,7 @@ npm install
 cd ..
 ```
 
-## Inicializar base de datos + seed (CMD)
+## 4) Inicializar base de datos SQLite (CMD)
 ```cmd
 cd backend
 npx prisma generate
@@ -74,147 +103,60 @@ npx prisma migrate dev --name init
 npm run prisma:seed
 ```
 
-Esto crea la base SQLite y datos de prueba.
+El seed crea **diseños y pedidos** de ejemplo. Los usuarios ya no se crean localmente porque los gestiona Supabase Auth.
 
-### Usuario de prueba
-- Correo: `demo@sneakers.com`
-- Contraseña: `Secreta123`
-
-## Levantar backend y frontend (2 terminales CMD)
-### Terminal 1 (backend)
+## 5) Ejecutar backend y frontend (CMD)
+### Terminal 1 - Backend
 ```cmd
 cd backend
 npm run dev
 ```
-Backend: `http://localhost:4000`
-Swagger: `http://localhost:4000/api-docs`
+- Backend: `http://localhost:4000`
+- Swagger: `http://localhost:4000/api-docs`
 
-### Terminal 2 (frontend)
+### Terminal 2 - Frontend
 ```cmd
 cd frontend
 npm run dev
 ```
-Frontend: `http://localhost:5173`
+- Frontend: `http://localhost:5173`
 
-## Configuración de correo SMTP (recuperación de contraseña)
-El backend usa **Nodemailer con SMTP genérico** para que funcione con cualquier proveedor.
+## 6) Autenticación con Supabase
+- Registro y login se hacen en frontend con Supabase SDK.
+- Recuperación de contraseña envía correo desde Supabase.
+- Restablecimiento se completa en `/restablecer` usando el enlace del correo.
+- El backend valida el `Bearer token` en cada endpoint privado consultando Supabase (`auth.getUser`).
 
-### Opción A: Gmail (contraseña de aplicación) — paso a paso
-1. Entra a tu cuenta de Google.
-2. Ve a **Seguridad**.
-3. Activa **Verificación en dos pasos**.
-4. Busca **Contraseñas de aplicaciones**.
-5. Crea una contraseña para **Correo** (u opción "Otra").
-6. Copia la contraseña generada (16 caracteres) y úsala como `SMTP_PASS`.
-
-Ejemplo de configuración Gmail en `backend/.env`:
-
-```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=tu_correo@gmail.com
-SMTP_PASS=tu_contrasena_de_aplicacion
-SMTP_FROM_EMAIL=tu_correo@gmail.com
-SMTP_FROM_NAME=Sneakers Customizer
-```
-
-### Opción B: Brevo
-1. Crea cuenta en Brevo.
-2. Genera credenciales SMTP desde el panel.
-3. Configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`.
-
-Ejemplo típico:
-
-```env
-SMTP_HOST=smtp-relay.brevo.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=tu_usuario_smtp_brevo
-SMTP_PASS=tu_password_smtp_brevo
-SMTP_FROM_EMAIL=correo_verificado@tu-dominio.com
-SMTP_FROM_NAME=Sneakers Customizer
-```
-
-### Opción C: Resend (SMTP)
-1. Crea cuenta en Resend.
-2. Habilita SMTP y genera usuario/contraseña SMTP.
-3. Usa en `.env` el host, puerto y credenciales que entrega Resend.
-
-### Configuración del enlace de restablecimiento
-```env
-FRONTEND_URL=http://localhost:5173
-FRONTEND_RESET_PATH=/restablecer
-```
-El correo enviará un enlace con formato:
-`FRONTEND_URL + FRONTEND_RESET_PATH + ?token=...`
-
-### Comportamiento de respaldo si no configuras SMTP
-- El endpoint **no falla**.
-- Responde mensaje genérico por seguridad (`Si el correo existe...`).
-- Registra el enlace en consola con advertencia de SMTP no configurado.
-- En entorno no productivo retorna `tokenDesarrollo` para pruebas locales sin correo.
-
-### Variables por sesión en CMD (sin editar `.env`)
-Si quieres probar rápido en una sesión de CMD:
-
-```cmd
-set SMTP_HOST=smtp.gmail.com
-set SMTP_PORT=587
-set SMTP_SECURE=false
-set SMTP_USER=tu_correo@gmail.com
-set SMTP_PASS=tu_app_password
-set SMTP_FROM_EMAIL=tu_correo@gmail.com
-set SMTP_FROM_NAME=Sneakers Customizer
-set FRONTEND_URL=http://localhost:5173
-set FRONTEND_RESET_PATH=/restablecer
-npm run dev
-```
-
-## Pruebas automatizadas
+## 7) Pruebas automatizadas
+### Backend
 ```cmd
 cd backend
 npm test
 ```
+Cubre:
+- `401` por token ausente
+- `401` por token inválido
+- reglas de negocio de diseños y pedidos (incluido `409` al borrar diseño con pedidos)
 
-## Build de producción
-### Backend
+### Build
 ```cmd
 cd backend
 npm run build
-```
-
-### Frontend
-```cmd
-cd frontend
+cd ..\frontend
 npm run build
 ```
 
-## Notas de autenticación y recuperación de contraseña
-- El backend usa JWT + bcrypt (autenticación propia).
-- Rutas privadas validan Bearer token y responden `401` cuando falta, es inválido o expiró.
-- Recuperación de contraseña:
-  - `POST /api/auth/forgot-password` genera token y enlace de recuperación.
-  - Si SMTP está configurado, envía correo real con asunto, versión texto y HTML en español.
-  - Si SMTP no está configurado, entra en fallback seguro (log en consola + `tokenDesarrollo` solo en no-producción).
-  - `POST /api/auth/reset-password` usa ese token para establecer nueva contraseña.
-  - La respuesta del endpoint de solicitud es genérica para no revelar si el correo existe.
-
-## Reglas de negocio implementadas
-- Precio base de diseño debe ser > 0.
-- No se crean/actualizan pedidos con diseño inexistente o inactivo.
-- No se elimina un diseño con pedidos asociados (`409` con sugerencia de desactivarlo).
+## 8) Reglas de negocio implementadas
+- Precio base de diseño > 0.
+- No se permiten pedidos sobre diseños inexistentes o inactivos.
+- No se permite eliminar diseño con pedidos asociados (`409`).
 - Tallas permitidas: 35 a 44.
-- Estados controlados para diseños y pedidos.
 
-## Endpoints principales
+## 9) Endpoints principales del backend
+> Todos requieren token Supabase excepto `/health` y `/api-docs`.
+
 | Módulo | Método | Endpoint | Protegido |
 |---|---|---|---|
-| Auth | POST | `/api/auth/register` | No |
-| Auth | POST | `/api/auth/login` | No |
-| Auth | POST | `/api/auth/logout` | Sí |
-| Auth | POST | `/api/auth/forgot-password` | No |
-| Auth | POST | `/api/auth/reset-password` | No |
 | Usuario | GET | `/api/users/me` | Sí |
 | Dashboard | GET | `/api/dashboard/summary` | Sí |
 | Diseños | GET | `/api/designs` | Sí |
@@ -228,17 +170,12 @@ npm run build
 | Pedidos | PUT | `/api/orders/:id` | Sí |
 | Pedidos | DELETE | `/api/orders/:id` | Sí |
 
-## Colección Postman
-Importar el archivo:
+## 10) Postman
+Importar:
 - `sneakers_personalizacion.postman_collection.json`
 
-Contiene carpetas de:
-- Auth
-- Diseños
-- Pedidos
+La colección usa variable `token` (Bearer de Supabase).
 
-Y variables para `baseUrl`, `token`, `designId`, `orderId`, `resetToken`.
-
-## Evidencia de pruebas manuales
-Ver archivo:
+## 11) Evidencia de pruebas manuales
+Ver:
 - `GUIA_PRUEBAS_MANUALES.md`

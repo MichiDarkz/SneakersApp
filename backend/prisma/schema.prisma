@@ -19,26 +19,6 @@ enum OrderStatus {
   CANCELADO
 }
 
-model User {
-  id           Int                  @id @default(autoincrement())
-  name         String
-  email        String               @unique
-  passwordHash String
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
-  resetTokens  PasswordResetToken[]
-}
-
-model PasswordResetToken {
-  id        Int      @id @default(autoincrement())
-  tokenHash String   @unique
-  userId    Int
-  expiresAt DateTime
-  used      Boolean  @default(false)
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
 model SneakerDesign {
   id         Int          @id @default(autoincrement())
   nombre     String
@@ -52,15 +32,15 @@ model SneakerDesign {
 }
 
 model CustomOrder {
-  id          Int         @id @default(autoincrement())
+  id          Int           @id @default(autoincrement())
   cliente     String
   designId    Int
   talla       Int
   fecha       DateTime
-  estado      OrderStatus @default(PENDIENTE)
+  estado      OrderStatus   @default(PENDIENTE)
   observacion String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   design      SneakerDesign @relation(fields: [designId], references: [id], onDelete: Restrict)
 
   @@index([designId])

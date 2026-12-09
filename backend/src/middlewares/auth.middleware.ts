@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { verifyAccessToken } from '../utils/security';
+import { verifySupabaseAccessToken } from '../services/supabase.service';
 
-export const requireAuth = (req: Request, res: Response, next: NextFunction) => {
+export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ message: 'No autorizado: token faltante' });
@@ -10,8 +10,12 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction) => 
   const token = authHeader.split(' ')[1];
 
   try {
-    const payload = verifyAccessToken(token) as Express.UserPayload;
-    req.user = payload;
+    const user = await verifySupabaseAccessToken(token);
+    if (!user) {
+      return res.status(401).json({ message: 'No autorizado: token inválido o expirado' });
+    }
+
+    req.user = user;
     return next();
   } catch {
     return res.status(401).json({ message: 'No autorizado: token inválido o expirado' });

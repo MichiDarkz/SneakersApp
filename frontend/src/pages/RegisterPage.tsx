@@ -1,27 +1,32 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getApiErrorMessage } from '../hooks/useApiErrorHandler';
 
 const RegisterPage = () => {
   const { register } = useAuth();
-  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
+    setMessage('');
     setLoading(true);
+
     try {
       await register(name, email, password);
-      navigate('/');
-    } catch (err) {
-      setError(getApiErrorMessage(err));
+      setMessage('Registro exitoso. Revisa tu correo para confirmar la cuenta si Supabase lo solicita.');
+      setName('');
+      setEmail('');
+      setPassword('');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'No se pudo registrar el usuario en Supabase.';
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -43,6 +48,7 @@ const RegisterPage = () => {
           className="w-full"
         />
         {error && <p className="rounded bg-rose-100 p-2 text-sm text-rose-700">{error}</p>}
+        {message && <p className="rounded bg-emerald-100 p-2 text-sm text-emerald-700">{message}</p>}
         <button disabled={loading} className="w-full bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-70">
           {loading ? 'Creando cuenta...' : 'Registrarme'}
         </button>

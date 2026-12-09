@@ -1,74 +1,33 @@
 {
   "info": {
     "name": "Sistema de personalización de sneakers - UNIMINUTO",
-    "description": "Colección para probar autenticación, diseños, pedidos y recuperación de contraseña (SMTP o fallback).",
+    "description": "Colección para probar endpoints protegidos con token de Supabase Auth (diseños, pedidos, dashboard y perfil).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:4000/api" },
     { "key": "token", "value": "" },
     { "key": "designId", "value": "1" },
-    { "key": "orderId", "value": "1" },
-    { "key": "resetToken", "value": "" }
+    { "key": "orderId", "value": "1" }
   ],
   "item": [
     {
-      "name": "Auth",
+      "name": "Sesión Supabase (referencia)",
       "item": [
         {
-          "name": "Registro",
+          "name": "Perfil autenticado",
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/register",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Juan David López\",\n  \"email\": \"juan@example.com\",\n  \"password\": \"Secreta123\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Login",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"demo@sneakers.com\",\n  \"password\": \"Secreta123\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Solicitar recuperación",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/forgot-password",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"demo@sneakers.com\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Restablecer contraseña",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{baseUrl}}/auth/reset-password",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"NuevaClave123\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Logout",
-          "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": "{{baseUrl}}/auth/logout"
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Resumen dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/dashboard/summary"
           }
         }
       ]

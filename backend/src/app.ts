@@ -3,7 +3,6 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import swaggerUi from 'swagger-ui-express';
-import authRoutes from './routes/auth.routes';
 import designRoutes from './routes/design.routes';
 import orderRoutes from './routes/order.routes';
 import userRoutes from './routes/user.routes';
@@ -24,7 +23,6 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-app.use('/api/auth', authRoutes);
 
 app.use('/api/designs', requireAuth, designRoutes);
 app.use('/api/orders', requireAuth, orderRoutes);

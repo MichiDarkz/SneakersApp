@@ -25,3 +25,7 @@ Thumbs.db
 
 # Metadatos locales del entorno de desarrollo
 .abacus.donotdelete
+
+backend/prisma/*.db
+backend/prisma/*.db-journal
+
